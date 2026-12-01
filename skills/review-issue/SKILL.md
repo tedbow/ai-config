@@ -156,6 +156,17 @@ Parse the JSON output to extract:
 
 ### 4. Checkout the MR/PR Branch Locally
 
+**No local site yet?** For Drupal.org / git.drupalcode.org issues, first check with the
+`find-dev-folder` skill. If nothing exists, create one by APFS-cloning a template:
+```bash
+do.php site:clone {{site_dir}} --issue-url={{issue_url}} --no-open
+```
+The command checks out the MR branch itself, so skip the checkout below and `cd` into the new
+site. This also covers Drupal core issues (project `drupal`): for those, read
+`../work-on-mr/core-sites.md` before running anything in the site — the site root is the git
+checkout, there is no Drush, and every CLI command must use the PHP binary recorded in
+`.site-meta.json`.
+
 #### GitHub path
 
 ```bash
@@ -212,6 +223,11 @@ git diff origin/{{target_branch}}...HEAD --stat
 # PHPStan
 ../../../vendor/bin/phpstan analyze --memory-limit=256M --configuration=phpstan.neon .
 ```
+
+**Drupal core issues:** the two commands above assume a contrib module directory. In a core site
+run `./core/scripts/dev/commit-code-check.sh` from the site root instead, run the PHPUnit tests
+that match the change, and grep the tests the MR touches for `markTestSkipped()` — a green
+pipeline does not cover a skipped test. Details in `../work-on-mr/core-sites.md`.
 
 **Use reference materials:**
 - Consult `${CLAUDE_PLUGIN_ROOT}/skills/review-issue/references/review-guidelines.md` for Drupal-specific review criteria

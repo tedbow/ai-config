@@ -57,6 +57,11 @@ checks out the MR branch itself, so skip the GitLab checkout below and `cd` into
 If it reports no template for the target branch, accept its offer to build one — that is the
 only slow path, once per branch.)
 
+**Drupal core issues** (project `drupal`): the same command works, but the site is laid out and
+driven differently — the site root is the git checkout, there is no Drush, and every CLI command
+must use the PHP binary recorded in `.site-meta.json`. Read `core-sites.md` (next to this file)
+before running anything in a core site.
+
 
 #### GitHub path
 
@@ -126,6 +131,7 @@ Once you have the answers you need:
 2. **Follow Drupal coding standards**
    - Use phpcs (PHP CodeSniffer) to check code style
    - Use phpstan for static analysis
+   - Core sites: run `./core/scripts/dev/commit-code-check.sh` instead (see `core-sites.md`)
    - Ensure code follows Drupal best practices
 
 3. **Add or update tests if needed**
