@@ -14,11 +14,17 @@ TIMEFRAME="${1:-24h}"
 
 if [[ "$TIMEFRAME" =~ ^([0-9]+)h$ ]]; then
   JQL_TIME="-${BASH_REMATCH[1]}h"; LABEL="${BASH_REMATCH[1]}h"
+  SECONDS_BACK=$((10#${BASH_REMATCH[1]} * 3600))
 elif [[ "$TIMEFRAME" =~ ^([0-9]+)d$ ]]; then
   JQL_TIME="-${BASH_REMATCH[1]}d"; LABEL="${BASH_REMATCH[1]}d"
+  SECONDS_BACK=$((10#${BASH_REMATCH[1]} * 86400))
 else
   JQL_TIME="-24h"; LABEL="24h"
+  SECONDS_BACK=86400
 fi
+# The JQL only picks which tickets to show; their changelogs go back to the
+# start, so changes are filtered against this as well.
+CUTOFF=$(( $(date +%s) - SECONDS_BACK ))
 
 if [ -z "${JIRA_API_TOKEN:-}" ]; then
   echo "ERROR: JIRA_API_TOKEN not set" >&2; exit 1
@@ -78,9 +84,15 @@ get_changelog() {
 
 my_field_changes() {
   local cl="$1" field="$2"
-  echo "$cl" | jq -r --arg me "$MY_ID" --arg f "$field" '
+  echo "$cl" | jq -r --arg me "$MY_ID" --arg f "$field" --argjson cutoff "$CUTOFF" '
+    # Jira timestamps look like 2026-09-01T11:16:05.123-0400.
+    def epoch:
+      ((.[-4:-2] | tonumber) * 3600 + (.[-2:] | tonumber) * 60) as $offset
+      | (.[0:19] + "Z" | fromdateiso8601)
+        + (if .[-5:-4] == "-" then $offset else -$offset end);
     [ .values[]
       | select(.author.accountId == $me)
+      | select((.created | epoch) >= $cutoff)
       | select(any(.items[]; .field == $f))
       | { created: .created, item: (.items[] | select(.field == $f)) }
     ]
