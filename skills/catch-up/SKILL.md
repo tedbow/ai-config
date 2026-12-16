@@ -1,7 +1,7 @@
 ---
 name: catch-up
 description: This skill should be used when the user returns to a session after time away and asks to "catch me up", "catch up", "where were we", "what's changed since we last worked on this", "I haven't looked at this in a while", or runs /catch-up. Also for "/catch-up all sessions", "/catch-up all sessions over 2 days old", "catch up my other sessions", "which sessions can I close", which asks the other open sessions to catch themselves up and keeps an index here. Checks what changed locally and on the web (commits, comments, issue status, CI) since the session was last worked on, then gives a short recap for a cold reader, the questions still waiting on the user, and suggested next steps. Read-only - it changes no work and posts nothing. For a fresh look at one issue with no session history use do-issue-info or review-issue.
-version: 1.1.0
+version: 1.2.0
 args:
   - name: options
     description: Optional. "warm" - I remember the work, skip the recap and give only what changed, open questions and next steps. "deep" - include the technical detail. "all sessions", optionally "over N days old" and "wake all" - catch up the other open sessions instead of this one. Anything else is a focus, e.g. "just the Scheduler issue".
@@ -251,7 +251,10 @@ Make no other checks at this point. Put each session in one group:
 
 - **Looks finished:** the request was answered and nothing is left open in
   the excerpt. An unanswered question or offer to the user means it is not
-  finished. When unsure, it is not finished.
+  finished. Neither is a session marked `UNANSWERED` or `INTERRUPTED`. When
+  unsure, it is not finished.
+- **Already reported:** it has a `catch-up report` line and nothing was typed
+  since. Do not wake it again unless asked; its report is in its pane.
 - **Needs a look:** everything else.
 - **Leave alone:** status is not `idle`, or herdr says `working` or `blocked`.
   It is busy or is waiting at a prompt the user has to answer.
@@ -308,7 +311,7 @@ When all are done, show one list, in this order, leaving out empty groups:
 
 **Waiting for your approval to run**
 **Can be closed** (say what must be saved first, if anything)
-**Looks finished, not woken**
+**Looks finished, not woken** (no report in the pane: judged from an excerpt)
 **Nothing needed now**
 **Left alone** (busy, empty or not reachable)
 ```
@@ -321,5 +324,32 @@ When all are done, show one list, in this order, leaving out empty groups:
   clears that, so do not focus any session while running this.
 - Never close a session, pane or tab.
 
-Afterwards, if the user says to go to one of them ("go to the Spotify one"),
-run `herdr agent focus <pane>` for it.
+### F. Walk through them
+
+Afterwards the user may step through the index from this session.
+
+- **"go to the Spotify one":** run `herdr agent focus <pane>` for it.
+- **"next":** focus the next session that has a finished catch-up report and
+  that they have not been taken to yet, in index order, skipping any that have
+  closed. It only moves them. It never closes or deletes anything, answers a
+  question for them, or wakes sessions.
+- **Never take them to a session with no report** unless they name it. They go
+  there to read the report, and an old conversation without one is no use to
+  them.
+- **No reports left to visit:** say so and do not move them. If some sessions
+  were never woken, name the ones you would wake and ask. "next" wakes them
+  only when it is the reply to that question.
+
+Before each move, check that the session is still open. After it, say in a few
+lines:
+
+- which session this is, its verdict, and what is waiting on the user there;
+- if they named a session that has no report, say that first, and what the
+  verdict is based on;
+- what else is in the same tab, when that matters: closing the tab closes any
+  other session in it;
+- what "next" will do, naming the session, and the command to come back here.
+
+Before telling the user that a session with no report can be closed, read how
+its conversation ended, and check whether the issue or merge request it was
+about is finished.

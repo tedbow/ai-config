@@ -18,6 +18,10 @@
 # the last prompt the user typed, so messages from other sessions, background
 # task notices and built-in commands such as /clear do not make it look recent.
 #
+# "UNANSWERED" marks a session whose last typed prompt never got a written
+# reply, and "INTERRUPTED" one where the user stopped that reply. "catch-up
+# report" says when another session last had it catch up.
+#
 # Read-only. Requires: jq. Uses herdr for pane IDs when run inside it.
 
 set -euo pipefail
@@ -77,18 +81,29 @@ def oneline: gsub("\\s+"; " ");
 # typed as slash commands start with <command-message> and do count.
 def noise: test("^\\s*(<command-name>|<local-command|<bash-|<task-notification|<system-reminder|Caveat:|\\[Request interrupted|\\[Cross-session)");
 reduce (inputs | fromjson? | select(type == "object" and (.isSidechain | not))) as $r
-  ({title: "", prompts: [], reply: "", recap: ""};
+  ({title: "", prompts: [], reply: "", recap: "", waiting: "", requested: false, report: null};
    if $r.type == "ai-title" then .title = ($r.aiTitle // .title)
    elif $r.type == "custom-title" then .custom = ($r.customTitle // .custom)
    elif $r.type == "system" and $r.subtype == "away_summary" then
      .recap = ($r.content // "" | tostring | oneline | sub(" *\\(turn off recaps in /config\\)$"; ""))
    elif $r.type == "assistant" then
-     ($r | text) as $t | if ($t | length) > 0 then .reply = ($t | oneline) else . end
+     ($r | text) as $t
+     | if ($t | length) == 0 then .
+       # A requested catch-up is not an answer to what the user last typed.
+       elif .requested then .report = ($r.timestamp | secs) | .reply = ($t | oneline)
+       else .waiting = "" | .reply = ($t | oneline) end
+   elif $r.type == "user" and $r.origin.kind == "peer" then
+     # The phrase is the first line of the request; see SKILL.md.
+     .requested = (($r.origin.body // "") | startswith("Please run the catch-up skill in this session"))
    elif $r.type == "user" and ($r.isMeta | not) and ($r.isCompactSummary | not)
         and (($r.origin.kind // "human") == "human") and $r.timestamp != null then
      ($r | text) as $t
-     | if ($t | length) > 0 and ($t | noise | not)
-       then .prompts = (.prompts + [{t: ($r.timestamp | secs), text: ($t | oneline)}])[-3:]
+     # Only a prompt with no written reply yet can be left open by this.
+     | if ($t | test("^\\s*\\[Request interrupted")) then
+         (if .waiting != "" then .waiting = "INTERRUPTED: the user stopped the reply to the last prompt; it may still matter" else . end)
+       elif ($t | length) > 0 and ($t | noise | not)
+       then .requested = false | .waiting = "UNANSWERED: the last prompt never got a written reply"
+         | .prompts = (.prompts + [{t: ($r.timestamp | secs), text: ($t | oneline)}])[-3:]
        else . end
    else . end)
 | (.prompts | last | .t // ($s.startedAt / 1000)) as $last
@@ -96,7 +111,8 @@ reduce (inputs | fromjson? | select(type == "object" and (.isSidechain | not))) 
     last: $last, age: (now - $last), name: $s.name, title: (.custom // .title),
     id: $s.sessionId, cwd: $s.cwd, tty: $tty, status: $s.status,
     pane: $pane, space: $space, herdr: $herdr,
-    typed: (.prompts | length > 0),
+    typed: (.prompts | length > 0), waiting: .waiting,
+    report: (if .report then now - .report else null end),
     prompts: [.prompts[] | .text[0:200]],
     recap: .recap[0:500], reply: .reply[-600:]
   }
@@ -142,6 +158,8 @@ jq -rs --argjson over "$OVER_SECONDS" --argjson brief "$BRIEF" --arg config "$CO
        "## \(if .title == "" then .name else .title end)",
        "name: \(.name) | last typed: \(.age | ago) ago\(if .typed then "" else " (nothing typed; counted from start)" end) | status: \(.status)\(if .herdr != "" then " | herdr: \(.herdr)" else "" end)",
        "where: \(if .pane != "" then "pane \(.pane) in \(.space)" else .tty end) | cwd: \(.cwd) | session: \(.id)",
+       (if .waiting != "" then .waiting else empty end),
+       (if .report then "catch-up report: written \(.report | ago) ago, in its own pane" else empty end),
        (if $brief == 1 then empty else
           (.prompts[] | "prompt: \(.)"),
           (if .recap != "" then "recap: \(.recap)" else empty end),
