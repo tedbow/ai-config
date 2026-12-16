@@ -7,6 +7,10 @@
 # been compacted, and turns on a rewound branch are in the file but were never
 # shown to the model that is now answering.
 #
+# A catch-up that another session asked for (/catch-up all sessions) is not the
+# user being here: its turns are left out of the timing, so changes it reported
+# but the user never read still count as new.
+#
 # Usage: session-activity.sh <session-id> [--gap-hours N] [--prompts N]
 #   --gap-hours N   a pause of at least N hours counts as "away" (default 12)
 #   --prompts N     list the last N typed prompts (default 15)
@@ -57,6 +61,11 @@ jq -c '
       parent: (.parentUuid // .logicalParentUuid),
       t: (.timestamp | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601),
       meta: ((.isMeta // false) or (.isCompactSummary // false)),
+      # The phrase is the first line of the request; see SKILL.md.
+      asked: (.origin.kind == "peer"
+              and ((.origin.body // "") | startswith("Please run the catch-up skill in this session"))),
+      peer: (.origin.kind == "peer"),
+      human: ((.origin.kind // "human") == "human"),
       text: (
         if .type == "system" then (.content // "" | tostring)
         elif .type == "user" then
@@ -82,7 +91,19 @@ jq -c '
   | (map(select(.uuid != null))) as $linked
   | ($linked | map({key: .uuid, value: .parent}) | from_entries) as $parents
   | branch($parents; ($linked | last | .uuid)) as $on
-  | (map(select(.type == "user" or .type == "assistant") | .t) | sort) as $times
+  # Mark the turns that belong to a requested catch-up: from the request until
+  # the user types something or another session asks for something else.
+  | (reduce .[] as $e ({on: false, out: []};
+        (if $e.asked then .on = true
+         elif $e.peer then .on = false
+         elif $e.type == "user" and $e.human and ($e.meta | not) and ($e.text | length) > 0
+         then .on = false else . end)
+        | .on as $on | .out += [$e + {requested: $on}])
+     | .out) as $marked
+  | ($marked | map(select(.type == "user" or .type == "assistant"))) as $turns
+  | ($turns | last | .requested // false) as $now_requested
+  | ($turns | map(select(.asked) | .t)) as $asked
+  | ($turns | map(select(.requested | not) | .t) | sort) as $times
   | ([range(0; ($times | length) - 1) | select($times[. + 1] - $times[.] >= $gap * 3600)] | last) as $i
   | (map(select(
         .type == "user" and (.meta | not) and (.text | length) > 0
@@ -90,12 +111,18 @@ jq -c '
       ))) as $prompts
   | "## Timing",
     "session started: \($times[0] | stamp)",
-    (if $i == null then
+    (if $now_requested and ($times | length) > 0 then
+       "last active before the latest pause: \($times[-1] | stamp) (\($times[-1] | ago($now)) ago)",
+       "returned: not yet. This run was asked for by another session."
+     elif $i == null then
        "no pause of \($gap)h or more: the session has been worked on continuously"
      else
        "last active before the latest pause: \($times[$i] | stamp) (\($times[$i] | ago($now)) ago)",
        "returned: \($times[$i + 1] | stamp) after \((($times[$i + 1] - $times[$i]) / 86400 * 10 | round) / 10) days away"
      end),
+    (if ($asked | length) > 0 then
+       "catch-ups asked for by another session (the user may not have read them): \($asked | map(stamp) | join(", "))"
+     else empty end),
     "",
     "## Typed prompts per day",
     ($prompts | group_by(.t | day)[] | "\(.[0].t | day): \(length)"),
