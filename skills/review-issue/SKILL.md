@@ -37,8 +37,18 @@ Extract: `host`, `project_path` (e.g., `project/canvas`), `issue_iid`.
 - `https://www.drupal.org/project/<project>/issues/<number>` (`www.` optional)
 - `https://drupal.org/i/<number>` (`www.` optional)
 
-**If nothing provided:**
-- Get current git branch: `git rev-parse --abbrev-ref HEAD`
+**If nothing provided, or only a series label such as "PR 21" / "MR 21":**
+
+A short number like "PR 21" is usually a position in a series of MRs (for example the Canvas
+Workspaces series), not an issue number or an MR iid. Do not look it up as either. The branch
+name will often carry the real issue number, so resolve it locally first:
+- Get current git branch: `git rev-parse --abbrev-ref HEAD` (for example
+  `3592308-workspaces-mr-21-decide` → issue `3592308`, series label `mr-21`)
+- If the site root has a `.site-meta.json`, read `issue_url`, `mr_iid` and `target_branch` from
+  it; they confirm the issue and give the MR without a search.
+- The site directory name often repeats both (for example `canvas-ws-mr-21-3592308`).
+- Check that the series label in the branch or directory matches the one the user gave. If it
+  does not, say so and ask before reviewing.
 - Extract issue number (digits before first hyphen) → treat as Drupal.org issue, **unless** the repo belongs to a project whose issue queue has migrated to GitLab work items (e.g. canvas — check the git remote host/project). In that case treat it as a GitLab work item: use `https://git.drupalcode.org/<project_path>/-/work_items/<number>` and `project#nid` refs for `drupalorg`.
 - If no match, ask user for issue number or URL
 
