@@ -42,10 +42,13 @@ The request then arrives as a message from another Claude session, not from
 the user. Do the normal single-session catch-up below, with these differences:
 
 - Never start "All sessions" mode from such a request.
-- Write the full report here, in this session. The user will read it here,
-  later, so it must stand on its own.
-- Then send one line back to the session that asked: the verdict, then what is
-  waiting on the user, or "nothing waiting". Nothing else.
+- When the checks are done, first send one line back to the session that asked:
+  the verdict, then what is waiting on the user, or "nothing waiting". Nothing
+  else.
+- Then write the full report from step 7 here, as the last message of the turn.
+  Sending the line does not finish the job: the user comes to this pane to read
+  the report. Do not end on a note that the line was sent, and do not shorten
+  the report because the verdict is simple. It must stand on its own.
 - The block above says "returned: not yet", because the user has not been
   here. The cutoff is still its "last active" time.
 
@@ -286,7 +289,8 @@ these runs from the user's own activity.
 Please run the catch-up skill in this session.
 The user asked for this from another session. Use the Skill tool with skill "catch-up". If it is not listed in your session, read <absolute path of this SKILL.md> and follow it, for this session only.
 It is read-only: change nothing, post nothing, and do not start on any next step.
-Write the full report here in your own session for the user to read. Then reply to me with one line only: the verdict, and what is waiting on the user.
+When the checks are done, first reply to me with one line only: the verdict, and what is waiting on the user.
+Then write the full report in your own session, in the skill's report format with its "**Verdict:**" line, as your last message. The user will come to your pane to read it, so do not stop after replying to me.
 ```
 
 Start the next four when each of the last four has replied, gone idle, or
@@ -299,6 +303,11 @@ just keep the results. How to read what comes back:
   your approval in <pane>" or "refused". Do not resend it, and do not type into
   its pane to get around it.
 - **Idle but no reply:** "finished, no verdict sent; read it there".
+
+A verdict does not prove that the report was written. When a batch is idle, run
+`open-sessions.sh --brief` again: a session with a report has a `catch-up
+report` line. For one without, send the message once more. If that fails too,
+say in the index that its pane has no report.
 
 ### E. Index
 

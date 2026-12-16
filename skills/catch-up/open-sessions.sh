@@ -90,7 +90,10 @@ reduce (inputs | fromjson? | select(type == "object" and (.isSidechain | not))) 
      ($r | text) as $t
      | if ($t | length) == 0 then .
        # A requested catch-up is not an answer to what the user last typed.
-       elif .requested then .report = ($r.timestamp | secs) | .reply = ($t | oneline)
+       # Some sessions only send their verdict, so look for the report itself.
+       elif .requested then
+         (if ($t | test("\\*\\*Verdict:")) then .report = ($r.timestamp | secs) else . end)
+         | .reply = ($t | oneline)
        else .waiting = "" | .reply = ($t | oneline) end
    elif $r.type == "user" and $r.origin.kind == "peer" then
      # The phrase is the first line of the request; see SKILL.md.
