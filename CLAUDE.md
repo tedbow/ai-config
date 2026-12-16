@@ -21,6 +21,7 @@ cp .env.example .env
 ### What's generated
 - `agents/daily-triage/AGENT.md` ← `AGENT.md.tmpl`
 - `skills/fetch-scp-tickets/SKILL.md` ← `SKILL.md.tmpl`
+- `skills/standup-report/SKILL.md` ← `SKILL.md.tmpl`
 - `jira/fetch-sprint.sh` ← `fetch-sprint.sh.tmpl`
 - `jira/fetch-activity.sh` ← `fetch-activity.sh.tmpl`
 

@@ -1,0 +1,69 @@
+---
+name: standup-report
+description: This skill should be used when the user asks for a "standup report", "standup", "what did you help me with", "what did we do yesterday", or a short summary of recent Claude Code work. Reads the session transcripts of every configured Claude config directory and writes one line per thing, with related URLs. Default 24h; pass a timeframe like 8h or 3d.
+version: 1.0.0
+user_invocable: true
+args:
+  - name: timeframe
+    description: How far back to look. Format Nh or Nd. Examples: 8h, 24h, 3d. Defaults to 24h if omitted.
+    required: false
+---
+
+# Standup Report
+
+Write a short standup report of what Claude helped the user with recently,
+across all of their Claude config directories.
+
+## Step 1: Fetch the session digest
+
+Run the script with the timeframe argument if one was given, otherwise `24h`.
+The config directories are filled in by `build.sh` from `.env`; do not add,
+remove or guess directories.
+
+```bash
+~/projects/ai-config/scripts/standup-sessions.sh {{timeframe or "24h"}} __CLAUDE_CONFIG_DIRS__
+```
+
+The output is one block per session, oldest first, already merged across the
+directories. Each block has the working directory and branch, the prompts the
+user typed, the last replies of the session, and every URL mentioned.
+
+Read the digest only. Do not open the transcript files yourself, unless an
+outcome that matters to the report cannot be told from the closing replies.
+
+## Step 2: Write the report
+
+One flat bulleted list, one line per thing:
+
+- **One list.** Never split or label items by config directory. Do not group
+  by project or session either; order the items by when the work started.
+- **One line per thing, not per prompt.** Fold a session's follow-up prompts
+  into the item they belong to, and fold sessions that continue the same work
+  into one item. Split a session that covered unrelated things.
+- **Lead with the ticket or issue** when there is one, in bold, then say what
+  was done and where it ended up, in plain past tense.
+- **Include the related URLs on the line** as markdown links: the pull or
+  merge request, the issue, the Jira ticket. Take them from the block's URLs
+  list and copy them verbatim: never rewrite a `/-/work_items/` URL to
+  `drupal.org/i/` or the reverse. Leave out URLs that are only incidental,
+  such as archive downloads, pipeline pages and local `.ddev.site` addresses.
+- **Jira keys without a URL** link to `https://__JIRA_DOMAIN__/browse/<KEY>`.
+  Do not invent any other URL: an item with no related URL has none.
+- **Say what the closing replies say.** If a reply says something was left
+  undone, uncommitted, not pushed or still running, the line says so. Do not
+  report a request as done just because the user asked for it.
+- Skip the standup request itself, `/clear`, and prompts that produced no
+  work.
+
+Output only the list, under a one-line heading naming the timeframe. No
+preamble, no closing summary, no offer of next steps.
+
+## Error handling
+
+- **Script missing or `__` placeholders visible in this file**: tell the user
+  to run `./build.sh` from `~/projects/ai-config/`, then stop.
+- **"No sessions with typed prompts"**: report that nothing was found in the
+  timeframe.
+- **A `WARN: ... does not exist` line**: mention the missing directory after
+  the list; `CLAUDE_CONFIG_DIRS` in `.env` needs fixing.
+- **jq not installed**: suggest `brew install jq`.

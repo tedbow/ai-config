@@ -12,10 +12,15 @@ source .env
 # Derived values
 JIRA_BOARD_URL="https://${JIRA_DOMAIN}/jira/software/c/projects/${JIRA_PROJECT}/boards/${JIRA_BOARD_ID}"
 
+# Claude config directories whose session transcripts the standup-report
+# skill reads. Set CLAUDE_CONFIG_DIRS in .env (space-separated) when there is
+# more than the default one.
+CLAUDE_CONFIG_DIRS="${CLAUDE_CONFIG_DIRS:-$HOME/.claude}"
+
 # Build sed expression from all config vars
 # Template placeholder syntax: __VAR_NAME__ (avoids collision with bash ${} refs)
 SED_EXPR=""
-for var in JIRA_CLOUD_ID JIRA_DOMAIN JIRA_EMAIL JIRA_PROJECT JIRA_BOARD_ID JIRA_BOARD_URL; do
+for var in JIRA_CLOUD_ID JIRA_DOMAIN JIRA_EMAIL JIRA_PROJECT JIRA_BOARD_ID JIRA_BOARD_URL CLAUDE_CONFIG_DIRS; do
   val="${!var}"
   # Escape sed special chars in value
   val_escaped=$(printf '%s\n' "$val" | sed 's/[&/\]/\\&/g')

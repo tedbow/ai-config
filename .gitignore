@@ -10,6 +10,7 @@ jira/*.json
 .env
 agents/daily-triage/AGENT.md
 skills/fetch-scp-tickets/SKILL.md
+skills/standup-report/SKILL.md
 jira/fetch-sprint.sh
 jira/fetch-activity.sh
 

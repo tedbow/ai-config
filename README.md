@@ -26,6 +26,7 @@ cp .env.example .env
 This generates the following files from their `.tmpl` sources:
 - `agents/daily-triage/AGENT.md`
 - `skills/fetch-scp-tickets/SKILL.md`
+- `skills/standup-report/SKILL.md`
 - `jira/fetch-sprint.sh` (todo Update to not need build🤦🏼)
 
 Re-run `./build.sh` after editing `.env` or any `.tmpl` file. Generated files are gitignored — never edit them directly.
