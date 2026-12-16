@@ -1,5 +1,5 @@
 ---
-name: Issue Review
+name: review-issue
 description: This skill should be used when the user asks to "review a drupal.org issue", "review an issue", "review a gitlab issue", "review a github pr", "check issue status", "analyze a merge request", or wants to examine a Drupal.org issue, GitLab issue, or GitHub PR's code changes, discussion, and CI status.
 version: 2.4.0
 ---

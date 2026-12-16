@@ -1,5 +1,5 @@
 ---
-name: Work Triage Issue
+name: work-triage
 description: This skill should be used when the user runs "/work-triage SCP-XXX" or asks to "work on a triaged issue". Thin worker entry for a parallel triage session — reads today's triage file, resolves the ticket's issue URL and role, then hands off to work-on-mr or review-issue. Skips the full daily-triage assessment.
 version: 1.0.0
 args:

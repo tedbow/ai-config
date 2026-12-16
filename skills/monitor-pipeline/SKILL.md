@@ -1,5 +1,5 @@
 ---
-name: Monitor CI Pipeline
+name: monitor-pipeline
 description: This skill should be used when the user asks to "monitor a pipeline", "watch CI", "tell me when the pipeline finishes", "babysit CI", "retry the failed jobs", or wants to be notified when a GitLab or Drupal.org (git.drupalcode.org) CI pipeline completes — retrying jobs that timed out or failed at random, and optionally diagnosing and fixing failures when they come back.
 version: 1.1.0
 ---

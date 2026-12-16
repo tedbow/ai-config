@@ -1,5 +1,5 @@
 ---
-name: Communication Readiness Check
+name: check-communication
 description: This skill should be used when the user asks to "communication check", "check communication", "check PR description", "check ticket clarity", "ready to request review", "is this ready to submit", "self-review check", or wants to verify that a ticket, PR, or issue is clearly written for a cold reader — checking communication quality, not code correctness. Does NOT perform code review — for code review use review-issue.
 version: 1.0.0
 args:

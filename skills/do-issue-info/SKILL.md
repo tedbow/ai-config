@@ -1,5 +1,5 @@
 ---
-name: Get Issue Information
+name: do-issue-info
 description: This skill should be used when the user asks to "get issue info", "fetch issue details", "show issue information", or wants to view comprehensive information about a Drupal.org issue, GitLab issue, or GitHub PR including comments, merge requests, and related issues.
 version: 2.1.0
 ---

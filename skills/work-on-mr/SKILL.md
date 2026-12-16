@@ -1,5 +1,5 @@
 ---
-name: Work on Merge Request
+name: work-on-mr
 description: This skill should be used when the user asks to "work on an MR", "work on a merge request", "help with a drupal issue", "help with a gitlab issue", "help with a github pr", or wants to make changes to code for a Drupal.org issue, GitLab issue, or GitHub PR.
 version: 2.1.0
 args:
